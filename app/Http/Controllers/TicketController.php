@@ -664,11 +664,13 @@ PROMPT;
 
     // ===== Ekstraksi instruksi penanganan (deterministik, tanpa AI) =====
 
-    private const HEADING_KEYWORDS = 'containment|eradication|recovery|remediation|mitigation'
-        . '|response(?:[ \t]+actions?)?|recommended[ \t]+actions?|action[ \t]+required'
-        . '|action[ \t]+(?:yang[ \t]+)?perlu[ \t]+dilakukan|handling[ \t]+steps?'
-        . '|langkah[ \t]+penanganan|rekomendasi[ \t]+penanganan'
-        . '|ticket[ \t]+closing[ \t]+requirements?|closing[ \t]+requirements?';
+   private const HEADING_KEYWORDS = 'containment|eradication|recovery|remediation|mitigation'
+    . '|response(?:[ \t]+actions?)?|recommended[ \t]+actions?|action[ \t]+required'
+    . '|action[ \t]+(?:yang[ \t]+)?perlu[ \t]+dilakukan|handling[ \t]+steps?'
+    . '|langkah[ \t]+pemeriksaan|langkah[ \t]+penanganan|langkah[ \t]+pemulihan'
+    . '|rekomendasi[ \t]+penanganan'
+    . '|ticket[ \t]+closing[ \t]+requirements?|closing[ \t]+requirements?'
+    . '|persyaratan[ \t]+penutupan[ \t]+tiket';
 
     private const BULLET = '(?:[-*•▪◦–]|\d+[.)]|[a-zA-Z][.)])';
 
@@ -815,7 +817,7 @@ PROMPT;
 
     private function handlingHeading(string $line): ?array
     {
-        $pattern = '/^[ \t]{0,6}(?:#{1,6}[ \t]*)?(?:\*{1,2}[ \t]*)?(?:\d+[.)][ \t]*)?'
+        $pattern = '/^[ \t]{0,6}(?:#{1,6}[ \t]*)?(?:\*{1,2}[ \t]*)?(?:(?:\d+|[A-Za-z])[.)][ \t]*)?'
             . '(?<title>' . self::HEADING_KEYWORDS . ')\b(?<tail>.*)$/iu';
 
         if (!preg_match($pattern, $line, $m)) {

@@ -29,6 +29,8 @@ class KnowledgeBaseTemplateExport implements
         return [
             'title',
             'category',
+            'incident_type',
+            'event_id',
             'content',
             'source',
         ];
@@ -44,8 +46,10 @@ class KnowledgeBaseTemplateExport implements
         return [
             'A' => 32,
             'B' => 23,
-            'C' => 65,
-            'D' => 35,
+            'C' => 30,
+            'D' => 15,
+            'E' => 65,
+            'F' => 35,
         ];
     }
 
@@ -53,7 +57,7 @@ class KnowledgeBaseTemplateExport implements
     {
         $sheet->getDefaultRowDimension()->setRowHeight(22);
 
-        $sheet->getStyle('A1:D100')->getFont()
+        $sheet->getStyle('A1:F100')->getFont()
             ->setName('Verdana')
             ->setSize(11)
             ->getColor()
@@ -61,7 +65,7 @@ class KnowledgeBaseTemplateExport implements
 
         $sheet->getRowDimension(1)->setRowHeight(30);
 
-        $sheet->getStyle('A1:D1')->applyFromArray([
+        $sheet->getStyle('A1:F1')->applyFromArray([
             'font' => [
                 'name' => 'Verdana',
                 'size' => 11,
@@ -91,19 +95,19 @@ class KnowledgeBaseTemplateExport implements
             ],
         ]);
 
-        $sheet->getStyle('A2:D100')
+        $sheet->getStyle('A2:F100')
             ->getBorders()
             ->getAllBorders()
             ->setBorderStyle(Border::BORDER_THIN);
 
-        $sheet->getStyle('A2:D100')
+        $sheet->getStyle('A2:F100')
             ->getBorders()
             ->getAllBorders()
             ->getColor()
             ->setRGB('E1EBE3');
 
         $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:D1');
+        $sheet->setAutoFilter('A1:F1');
 
         return [];
     }

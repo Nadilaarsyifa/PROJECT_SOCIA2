@@ -13,9 +13,11 @@ class KnowledgeBase extends Model
 
     protected $fillable = [
         'title',
+        'category',
+        'incident_type',
+        'event_id',
         'content',
         'source',
-        'category',
     ];
 
     public function aiAnalyses(): BelongsToMany

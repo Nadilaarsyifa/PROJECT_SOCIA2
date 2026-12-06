@@ -15,80 +15,140 @@ class KnowledgeBaseRetriever
             'this', 'that', 'with', 'from', 'have', 'has',
             'the', 'and', 'for', 'was', 'were', 'alert',
             'event', 'detected', 'activity', 'potential',
-            'attempt', 'general', 'authentication',
-            'incident', 'security', 'system', 'proses',
-            'melakukan', 'terhadap', 'secara', 'melalui',
+            'general', 'incident', 'security', 'system',
+            'proses', 'melakukan', 'terhadap', 'secara',
+            'melalui',
         ];
 
         $detectionText = $this->normalize($detection ?? '');
-        $detectionKeywords = $this->extractKeywords($detection ?? '', $stopWords);
-        $alertKeywords = $this->extractKeywords($alert, $stopWords);
 
-        if ($detectionKeywords->isEmpty() && $alertKeywords->isEmpty()) {
+        $detectionKeywords = $this->extractKeywords(
+            $detection ?? '',
+            $stopWords
+        );
+
+        $alertKeywords = $this->extractKeywords(
+            $alert,
+            $stopWords
+        );
+
+        $eventId = $this->extractEventId($alert);
+
+        if ($detectionKeywords->isEmpty()) {
             return collect();
         }
 
-        $allKeywords = $detectionKeywords->merge($alertKeywords)->unique()->values();
-
+        // Ambil kandidat berdasarkan jenis insiden atau Event ID.
         $candidates = KnowledgeBase::query()
-            ->where(function ($query) use ($allKeywords) {
-                foreach ($allKeywords as $keyword) {
-                    $query->orWhere('title', 'like', "%{$keyword}%")
-                        ->orWhere('category', 'like', "%{$keyword}%")
-                        ->orWhere('content', 'like', "%{$keyword}%");
-                }
-            })
-            ->get(['id_knowledge', 'title', 'category', 'content', 'source']);
-
-        return $candidates
-            ->map(function ($reference) use ($detectionText, $detectionKeywords, $alertKeywords) {
-                $title = $this->normalize($reference->title ?? '');
-                $category = $this->normalize($reference->category ?? '');
-                $content = $this->normalize($reference->content ?? '');
-
-                $score = 0;
-
-                $incidentType = $this->normalize(
-                    $this->extractIncidentType($reference->content ?? '')
-                );
-
-                if (
-                    $detectionText !== '' &&
-                    $incidentType !== '' &&
-                    (
-                        $incidentType === $detectionText ||
-                        str_contains($incidentType, $detectionText) ||
-                        str_contains($detectionText, $incidentType)
-                    )
-                ) {
-                    $score += 30;
-                } else {
-                    foreach ($detectionKeywords as $keyword) {
-                        if ($incidentType !== '' && str_contains($incidentType, $keyword)) {
-                            $score += 8;
-                        }
-                    }
+            ->where(function ($query) use ($detectionKeywords, $eventId) {
+                if ($eventId !== null) {
+                    $query->orWhere('event_id', $eventId);
                 }
 
                 foreach ($detectionKeywords as $keyword) {
-                    if (str_contains($title, $keyword)) {
-                        $score += 10;
-                    }
+                    $query->orWhere(
+                        'incident_type',
+                        'like',
+                        "%{$keyword}%"
+                    );
+                }
+            })
+            ->get([
+                'id_knowledge',
+                'title',
+                'category',
+                'incident_type',
+                'event_id',
+                'content',
+                'source',
+            ]);
 
-                    if (str_contains($category, $keyword)) {
-                        $score += 3;
+        return $candidates
+            ->map(function ($reference) use (
+                $detectionText,
+                $detectionKeywords,
+                $alertKeywords,
+                $eventId
+            ) {
+                $title = $this->normalize($reference->title ?? '');
+
+                $incidentType = $this->normalize(
+                    $reference->incident_type ?? ''
+                );
+
+                $content = $this->normalize(
+                    $reference->content ?? ''
+                );
+
+                $sopEventId = trim(
+                    (string) ($reference->event_id ?? '')
+                );
+
+                $score = 0;
+
+                // 1. Tolak SOP jika kedua Event ID tersedia tetapi berbeda.
+                if (
+                    $eventId !== null &&
+                    $sopEventId !== '' &&
+                    $eventId !== $sopEventId
+                ) {
+                    $reference->relevance_score = -100;
+
+                    return $reference;
+                }
+
+                // 2. Hitung kecocokan jenis insiden.
+                $incidentWords = collect(
+                    explode(' ', $incidentType)
+                );
+
+                $matchedIncidentKeywords = $detectionKeywords
+                    ->filter(fn ($keyword) =>
+                        $incidentWords->contains($keyword)
+                    )
+                    ->count();
+
+                $exactIncidentMatch = (
+                    $detectionText !== '' &&
+                    $incidentType === $detectionText
+                );
+
+                // Jenis insiden wajib memiliki kecocokan.
+                if (
+                    !$exactIncidentMatch &&
+                    $matchedIncidentKeywords === 0
+                ) {
+                    $reference->relevance_score = -100;
+
+                    return $reference;
+                }
+
+                if ($exactIncidentMatch) {
+                    $score += 60;
+                } elseif ($matchedIncidentKeywords >= 2) {
+                    $score += 40;
+                } else {
+                    $score += 20;
+                }
+
+                // 3. Event ID menjadi nilai pendukung.
+                if (
+                    $eventId !== null &&
+                    $sopEventId !== '' &&
+                    $eventId === $sopEventId
+                ) {
+                    $score += 30;
+                }
+
+                // 4. Judul sebagai indikator pendukung.
+                foreach ($detectionKeywords as $keyword) {
+                    if (str_contains($title, $keyword)) {
+                        $score += 2;
                     }
                 }
 
+                // 5. Konten sebagai indikator tambahan.
                 foreach ($alertKeywords as $keyword) {
-                    if (str_contains($title, $keyword)) {
-                        $score += 3;
-                    }
-
-                    if (str_contains($category, $keyword)) {
-                        $score += 1;
-                    }
-
                     if (str_contains($content, $keyword)) {
                         $score += 0.25;
                     }
@@ -98,29 +158,25 @@ class KnowledgeBaseRetriever
 
                 return $reference;
             })
-            ->filter(fn ($reference) => $reference->relevance_score >= 8)
-            ->unique(function ($reference) {
-                return md5(
-                    $this->normalize($reference->title) . '|' .
-                    $this->normalize($reference->content)
-                );
-            })
+            ->filter(fn ($reference) =>
+                $reference->relevance_score >= 20
+            )
             ->sortByDesc('relevance_score')
-            ->take(3)
+            ->take(1)
             ->values();
     }
 
-    private function extractIncidentType(string $content): string
+    private function extractEventId(string $alert): ?string
     {
         if (preg_match(
-            '/Jenis\s+Insiden\s+Sektor\s*:\s*([^\r\n]+)/iu',
-            $content,
+            '/^\s*\*{0,2}\s*Event\s*ID\s*(?:\*{0,2}\s*[:：]|[:：]\s*\*{0,2})\s*(\d+)/imu',
+            $alert,
             $matches
         )) {
             return trim($matches[1]);
         }
 
-        return '';
+        return null;
     }
 
     private function normalize(string $text): string
@@ -131,8 +187,10 @@ class KnowledgeBaseRetriever
         return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
-    private function extractKeywords(string $text, array $stopWords): Collection
-    {
+    private function extractKeywords(
+        string $text,
+        array $stopWords
+    ): Collection {
         $words = preg_split(
             '/[^\p{L}\p{N}]+/u',
             mb_strtolower($text),

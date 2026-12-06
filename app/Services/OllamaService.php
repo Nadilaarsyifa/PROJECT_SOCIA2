@@ -36,7 +36,7 @@ class OllamaService
                         'items' => [
                             'type' => 'string',
                         ],
-                        'minItems' => 1,
+                        'minItems' => 0,
                     ],
                 ],
                 'required' => [
@@ -64,7 +64,6 @@ class OllamaService
             logger()->info('Waktu respons Ollama', [
                 'seconds' => round(microtime(true) - $startTime, 2),
             ]);
-
         } catch (ConnectionException $e) {
             throw new RuntimeException(
                 'Ollama tidak dapat dihubungi. Pastikan Ollama sedang berjalan.'
@@ -93,8 +92,8 @@ class OllamaService
             'eval_duration' => $ollamaData['eval_duration'] ?? null,
             'response_length' => isset($ollamaData['response'])
                 && is_string($ollamaData['response'])
-                    ? strlen($ollamaData['response'])
-                    : null,
+                ? strlen($ollamaData['response'])
+                : null,
         ]);
 
         $result = $ollamaData['response'] ?? null;

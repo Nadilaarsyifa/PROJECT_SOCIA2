@@ -194,7 +194,8 @@
                             <tr>
                                 <th class="text-center" style="width: 50px;">No.</th>
                                 <th>Judul Referensi</th>
-                                <th class="text-center" style="width: 160px;">Kategori</th>
+                                <th class="text-center" style="width: 150px;">Kategori</th>
+                                <th>Jenis Insiden</th>
                                 <th>Sumber</th>
                                 <th class="text-center" style="width: 170px;">Terakhir Diperbarui</th>
                                 <th class="text-center" style="width: 150px;">Action</th>
@@ -219,6 +220,10 @@
 
                                 <td class="text-center text-dark small">
                                     {{ $item->category ?: '—' }}
+                                </td>
+
+                                <td class="text-dark small">
+                                    {{ $item->incident_type ?: '—' }}
                                 </td>
 
                                 <td>
@@ -267,7 +272,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6">
+                                <td colspan="7">
                                     <div class="empty-state">
                                         <div class="empty-icon">
                                             <i class="bi bi-journal-x"></i>
@@ -345,6 +350,18 @@
                         @if ($item->category)
                         <span class="badge rounded-pill text-bg-light border fw-normal py-2 px-3">
                             Kategori: {{ $item->category }}
+                        </span>
+                        @endif
+
+                        @if ($item->incident_type)
+                        <span class="badge rounded-pill text-bg-light border fw-normal py-2 px-3">
+                            Jenis Insiden: {{ $item->incident_type }}
+                        </span>
+                        @endif
+
+                        @if ($item->event_id)
+                        <span class="badge rounded-pill text-bg-light border fw-normal py-2 px-3">
+                            Event ID: {{ $item->event_id }}
                         </span>
                         @endif
 
@@ -426,7 +443,12 @@
                         </div>
 
                         <div class="alert alert-info small mt-3 mb-0">
-                            <strong>Perhatikan:</strong> kolom <code>title</code> dan <code>content</code> wajib diisi. Kolom <code>category</code> dan <code>source</code> boleh kosong.
+                            <strong>Perhatikan:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Kolom <code>title</code>, <code>incident_type</code>, dan <code>content</code> wajib diisi.</li>
+                                <li>Kolom <code>category</code>, <code>event_id</code>, dan <code>source</code> boleh kosong.</li>
+                                <li>Event ID diisi jika SOP memiliki referensi Event ID yang sesuai.</li>
+                            </ul>
                         </div>
 
                     </div>

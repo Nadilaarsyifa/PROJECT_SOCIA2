@@ -17,7 +17,7 @@ class KnowledgeBaseController extends Controller
     public function index(Request $request): View
     {
         $search = trim($request->query('search', ''));
-        $perPage = $request->query('per_page', '10'); // Default 10 data per halaman
+        $perPage = $request->query('per_page', '10');
 
         $query = KnowledgeBase::query()
             ->when($search !== '', function ($q) use ($search) {
@@ -25,20 +25,27 @@ class KnowledgeBaseController extends Controller
                     $subQuery->where('title', 'like', "%{$search}%")
                         ->orWhere('content', 'like', "%{$search}%")
                         ->orWhere('category', 'like', "%{$search}%")
+                        ->orWhere('incident_type', 'like', "%{$search}%")
+                        ->orWhere('event_id', 'like', "%{$search}%")
                         ->orWhere('source', 'like', "%{$search}%");
                 });
             })
             ->orderByDesc('updated_at');
 
-        // Logika penanganan Tampilkan Semua vs Pagination Angka
         if ($perPage === 'all') {
             $total = $query->count();
-            // Jika data kosong, gunakan default 1 agar paginate tidak eror
-            $knowledgeBases = $query->paginate($total > 0 ? $total : 1)->withQueryString();
+
+            $knowledgeBases = $query
+                ->paginate($total > 0 ? $total : 1)
+                ->withQueryString();
         } else {
-            // Konversi ke integer (validasi angka misal 10, 25, 50, 100)
-            $perPageInt = in_array((int)$perPage, [10, 25, 50, 100]) ? (int)$perPage : 10;
-            $knowledgeBases = $query->paginate($perPageInt)->withQueryString();
+            $perPageInt = in_array((int) $perPage, [10, 25, 50, 100])
+                ? (int) $perPage
+                : 10;
+
+            $knowledgeBases = $query
+                ->paginate($perPageInt)
+                ->withQueryString();
         }
 
         return view('knowledge-base.index', compact(
@@ -81,7 +88,6 @@ class KnowledgeBaseController extends Controller
         try {
             $file = $request->file('file');
 
-            // Baca header dari baris pertama sebelum mengimpor data.
             $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load(
                 $file->getRealPath()
             );
@@ -102,14 +108,16 @@ class KnowledgeBaseController extends Controller
 
             $spreadsheet->disconnectWorksheets();
             unset($spreadsheet);
+
             $expectedHeaders = [
                 'title',
                 'category',
+                'incident_type',
+                'event_id',
                 'content',
                 'source',
             ];
 
-            // Header wajib harus lengkap dan tidak boleh ada kolom tambahan.
             $missingHeaders = array_diff($expectedHeaders, $headers);
             $extraHeaders = array_diff($headers, $expectedHeaders);
 
@@ -119,28 +127,11 @@ class KnowledgeBaseController extends Controller
                 count($headers) !== count($expectedHeaders) ||
                 count(array_unique($headers)) !== count($headers)
             ) {
-                $messages = [];
-
-                if (!empty($missingHeaders)) {
-                    $messages[] = 'Kolom yang belum ada: '
-                        . implode(', ', $missingHeaders) . '.';
-                }
-
-                if (!empty($extraHeaders)) {
-                    $messages[] = 'Kolom yang tidak dikenali: '
-                        . implode(', ', $extraHeaders) . '.';
-                }
-
-                if (
-                    empty($missingHeaders) &&
-                    empty($extraHeaders) &&
-                    count(array_unique($headers)) !== count($headers)
-                ) {
-                    $messages[] = 'Terdapat nama kolom yang duplikat.';
-                }
-
                 throw ValidationException::withMessages([
-                    'file' => 'Format kolom Excel tidak sesuai template. Silakan periksa kembali file Anda. '
+                    'file' => 'Format kolom Excel tidak sesuai template. '
+                        . 'Pastikan terdapat enam kolom dengan urutan: '
+                        . 'title, category, incident_type, event_id, '
+                        . 'content, source.',
                 ]);
             }
 
@@ -156,11 +147,13 @@ class KnowledgeBaseController extends Controller
                     'success',
                     $import->imported . ' referensi berhasil ditambahkan.'
                 );
+
         } catch (ValidationException $e) {
             return redirect()
                 ->route('knowledge-base.index')
                 ->withErrors($e->errors())
                 ->with('upload_failed', true);
+
         } catch (\Throwable $e) {
             report($e);
 
