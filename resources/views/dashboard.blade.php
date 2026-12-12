@@ -155,6 +155,38 @@
             background: #f1f5f9;
         }
 
+        /* Detection yang bisa diklik */
+        .dashboard-page .detection-pattern-trigger {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .dashboard-page .detection-pattern-trigger:hover {
+            background: #f1f5f9;
+        }
+
+        .dashboard-page .detection-pattern-trigger:focus-visible {
+            outline: 2px solid #17824A;
+            outline-offset: -2px;
+        }
+
+        /* Tabel pola Detection */
+        .dashboard-page .pattern-table th {
+            background: #f8fafc;
+            color: #334155;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .dashboard-page .pattern-table td {
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
         .dashboard-page .legend-name {
             display: flex;
             min-width: 0;
@@ -323,6 +355,92 @@
             cursor: help;
         }
 
+        /* MODAL ANALISIS POLA DETECTION */
+        .detection-pattern-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(7, 25, 17, 0.6);
+        }
+
+        .detection-pattern-modal.is-open {
+            display: flex;
+        }
+
+        .detection-pattern-dialog {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 850px;
+            max-height: 90vh;
+            max-height: 90dvh;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #FFFFFF;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .detection-pattern-header,
+        .detection-pattern-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            border-bottom: 1px solid #E3E9E5;
+        }
+
+        .detection-pattern-footer {
+            justify-content: flex-end;
+            border-top: 1px solid #E3E9E5;
+            border-bottom: 0;
+        }
+
+        .detection-pattern-title {
+            color: #0F3B2C;
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .detection-pattern-close {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border: 0;
+            border-radius: 9px;
+            background: #F0F3F1;
+            color: #24352D;
+            cursor: pointer;
+        }
+
+        .detection-pattern-close:hover {
+            background: #E3E9E5;
+        }
+
+        .detection-pattern-body {
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .detection-pattern-footer button {
+            padding: 9px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: #64748B;
+            color: #FFFFFF;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .detection-pattern-footer button:hover {
+            background: #475569;
+        }
+
         @media (max-width: 767.98px) {
             .dashboard-page .ticket-number {
                 font-size: 1.6rem;
@@ -335,6 +453,14 @@
 
             .dashboard-page .risk-chart-wrapper {
                 height: 220px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .detection-pattern-header,
+            .detection-pattern-body,
+            .detection-pattern-footer {
+                padding: 16px;
             }
         }
     </style>
@@ -431,7 +557,11 @@
                             $percentage = $detectionTotal > 0 ? ($item->total / $detectionTotal) * 100 : 0;
                             @endphp
 
-                            <div class="legend-item">
+                            <button type="button"
+                                class="legend-item detection-pattern-trigger"
+                                data-detection="{{ $item->label }}"
+                                aria-label="Lihat analisis pola {{ $item->label }}">
+
                                 <div class="legend-name">
                                     <span class="legend-dot" data-color="{{ $color }}"></span>
                                     <span title="{{ $item->label }}">{{ $item->label }}</span>
@@ -441,7 +571,8 @@
                                     <strong>{{ number_format($item->total) }}</strong>
                                     <span>{{ number_format($percentage, 1, ',', '.') }}%</span>
                                 </div>
-                            </div>
+
+                            </button>
                             @endforeach
                         </div>
                         @else
@@ -647,6 +778,65 @@
 
     </div>
 
+    {{-- MODAL ANALISIS POLA DETECTION --}}
+    <div
+        class="detection-pattern-modal"
+        id="detectionPatternModal"
+        data-pattern-url="{{ route('dashboard.detection-pattern') }}"
+        data-period="{{ $period }}"
+        data-month="{{ $selectedMonth }}"
+        data-date="{{ $selectedDate }}"
+        aria-hidden="true">
+
+        <div
+            class="detection-pattern-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="detectionPatternTitle">
+
+            <div class="detection-pattern-header">
+                <div>
+                    <h5 class="detection-pattern-title mb-1"
+                        id="detectionPatternTitle">
+                        Analisis Pola Detection
+                    </h5>
+
+                    <p class="text-secondary small mb-0"
+                        id="detectionPatternSubtitle">
+                        Frekuensi entitas berdasarkan tiket.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="detection-pattern-close"
+                    id="closeDetectionPattern"
+                    aria-label="Tutup modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="detection-pattern-body"
+                id="detectionPatternBody">
+
+                <div class="text-center py-5">
+                    <div class="spinner-border text-success" role="status"></div>
+                    <p class="text-secondary small mt-3 mb-0">
+                        Memuat analisis pola...
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="detection-pattern-footer">
+                <button type="button" id="closeDetectionPatternFooter">
+                    Tutup
+                </button>
+            </div>
+
+        </div>
+    </div>
+
     {{-- CHART.JS --}}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 
@@ -819,6 +1009,183 @@
                         }
                     });
                 }
+            }
+
+            // Analisis pola Detection
+            const patternModalElement = document.getElementById('detectionPatternModal');
+
+            if (patternModalElement) {
+                const patternBody = document.getElementById('detectionPatternBody');
+                const patternTitle = document.getElementById('detectionPatternTitle');
+                const patternSubtitle = document.getElementById('detectionPatternSubtitle');
+
+                const closeButton = document.getElementById('closeDetectionPattern');
+                const closeFooterButton = document.getElementById('closeDetectionPatternFooter');
+
+                const patternUrl = patternModalElement.dataset.patternUrl;
+
+                function openPatternModal() {
+                    patternModalElement.classList.add('is-open');
+                    patternModalElement.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                }
+
+                function closePatternModal() {
+                    patternModalElement.classList.remove('is-open');
+                    patternModalElement.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+                }
+
+                closeButton.addEventListener('click', closePatternModal);
+                closeFooterButton.addEventListener('click', closePatternModal);
+
+                patternModalElement.addEventListener('click', function(event) {
+                    if (event.target === patternModalElement) {
+                        closePatternModal();
+                    }
+                });
+
+                document.addEventListener('keydown', function(event) {
+                    if (
+                        event.key === 'Escape' &&
+                        patternModalElement.classList.contains('is-open')
+                    ) {
+                        closePatternModal();
+                    }
+                });
+
+                document.querySelectorAll('.detection-pattern-trigger').forEach(button => {
+                    button.addEventListener('click', async function() {
+                        const detection = this.dataset.detection;
+
+                        patternTitle.textContent = 'Analisis Pola Detection';
+                        patternSubtitle.textContent = detection;
+
+                        patternBody.innerHTML = `
+                            <div class="text-center py-5">
+                                <div class="spinner-border text-success" role="status"></div>
+                                <p class="text-secondary small mt-3 mb-0">
+                                    Memuat analisis pola...
+                                </p>
+                            </div>
+                        `;
+
+                        openPatternModal();
+
+                        const params = new URLSearchParams({
+                            detection: detection,
+                            period: patternModalElement.dataset.period,
+                            month: patternModalElement.dataset.month,
+                            date: patternModalElement.dataset.date
+                        });
+
+                        try {
+                            const response = await fetch(`${patternUrl}?${params.toString()}`, {
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('Gagal mengambil data analisis pola.');
+                            }
+
+                            const result = await response.json();
+                            const groups = result.groups || {};
+
+                            patternBody.replaceChildren();
+
+                            if (Object.keys(groups).length === 0) {
+                                const empty = document.createElement('div');
+                                empty.className = 'text-center py-5 text-secondary';
+                                empty.textContent = 'Belum ada data entitas untuk Detection ini pada periode yang dipilih.';
+                                patternBody.appendChild(empty);
+                                return;
+                            }
+
+                            const labels = {
+                                username: 'Username',
+                                ip: 'IP Address',
+                                hostname: 'Hostname',
+                                port: 'Port'
+                            };
+
+                            Object.entries(groups).forEach(([key, items]) => {
+                                if (!items || items.length === 0) return;
+
+                                const [type, role] = key.split('|');
+
+                                const section = document.createElement('section');
+                                section.className = 'mb-4';
+
+                                const heading = document.createElement('h6');
+                                heading.className = 'fw-bold mb-3';
+                                heading.style.color = '#0F3B2C';
+
+                                const typeLabel = labels[type] || type;
+                                const roleLabel = role
+                                    ? ` (${role.charAt(0).toUpperCase() + role.slice(1)})`
+                                    : '';
+
+                                heading.textContent = `${typeLabel}${roleLabel} yang Sering Muncul`;
+
+                                section.appendChild(heading);
+
+                                const wrapper = document.createElement('div');
+                                wrapper.className = 'table-responsive';
+
+                                const table = document.createElement('table');
+                                table.className = 'table table-bordered pattern-table mb-0';
+
+                                const thead = document.createElement('thead');
+                                thead.innerHTML = `
+                                    <tr>
+                                        <th style="width: 60px;" class="text-center">No.</th>
+                                        <th>Entitas</th>
+                                        <th style="width: 140px;" class="text-center">Jumlah Tiket</th>
+                                    </tr>
+                                `;
+
+                                const tbody = document.createElement('tbody');
+
+                                items.forEach((item, index) => {
+                                    const tr = document.createElement('tr');
+
+                                    const numberCell = document.createElement('td');
+                                    numberCell.className = 'text-center';
+                                    numberCell.textContent = index + 1;
+
+                                    const valueCell = document.createElement('td');
+                                    valueCell.textContent = item.entity_value;
+
+                                    const countCell = document.createElement('td');
+                                    countCell.className = 'text-center fw-bold';
+                                    countCell.style.color = '#17824A';
+                                    countCell.textContent = item.total_tickets;
+
+                                    tr.append(numberCell, valueCell, countCell);
+                                    tbody.appendChild(tr);
+                                });
+
+                                table.append(thead, tbody);
+                                wrapper.appendChild(table);
+                                section.appendChild(wrapper);
+                                patternBody.appendChild(section);
+                            });
+
+                        } catch (error) {
+                            patternBody.replaceChildren();
+
+                            const errorMessage = document.createElement('p');
+                            errorMessage.className = 'text-danger text-center py-4 mb-0';
+                            errorMessage.textContent = 'Gagal memuat analisis pola. Silakan coba kembali.';
+
+                            patternBody.appendChild(errorMessage);
+                            console.error(error);
+                        }
+                    });
+                });
             }
         });
     </script>
