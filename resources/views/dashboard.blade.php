@@ -12,30 +12,30 @@
 
     @php
     $detectionColors = [
-        '#17824A', '#2B6CB0', '#D69E2E', '#805AD5',
-        '#DD6B20', '#319795', '#D53F8C', '#718096',
-        '#38A169', '#667EEA', '#B7791F', '#4A5568',
+    '#17824A', '#2B6CB0', '#D69E2E', '#805AD5',
+    '#DD6B20', '#319795', '#D53F8C', '#718096',
+    '#38A169', '#667EEA', '#B7791F', '#4A5568',
     ];
 
     $riskColor = function ($label) {
-        return match (strtolower(trim($label))) {
-            'critical' => '#991B1B',
-            'high' => '#DC2626',
-            'medium' => '#EA8A16',
-            'low' => '#17824A',
-            'informational', 'info' => '#64748B',
-            default => '#2B6CB0',
-        };
+    return match (strtolower(trim($label))) {
+    'critical' => '#991B1B',
+    'high' => '#DC2626',
+    'medium' => '#EA8A16',
+    'low' => '#17824A',
+    'informational', 'info' => '#64748B',
+    default => '#2B6CB0',
+    };
     };
 
     $riskBadgeClass = function ($label) {
-        return match (strtolower(trim($label ?? ''))) {
-            'high', 'critical' => 'risk-high',
-            'medium' => 'risk-medium',
-            'low' => 'risk-low',
-            'informational', 'info' => 'risk-info',
-            default => 'risk-default',
-        };
+    return match (strtolower(trim($label ?? ''))) {
+    'high', 'critical' => 'risk-high',
+    'medium' => 'risk-medium',
+    'low' => 'risk-low',
+    'informational', 'info' => 'risk-info',
+    default => 'risk-default',
+    };
     };
 
     $detectionTotal = $detectionStats->sum('total');
@@ -197,7 +197,7 @@
             font-weight: 600;
         }
 
-        .dashboard-page .legend-name > span:last-child {
+        .dashboard-page .legend-name>span:last-child {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -457,6 +457,7 @@
         }
 
         @media (max-width: 576px) {
+
             .detection-pattern-header,
             .detection-pattern-body,
             .detection-pattern-footer {
@@ -669,110 +670,110 @@
             </div>
 
             @if ($handlingTickets->isNotEmpty())
-                <div class="table-responsive p-4">
-                    <table class="table table-bordered custom-table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th class="text-center" style="width: 50px;">No.</th>
-                                <th class="text-center" style="width: 140px;">Ticket No.</th>
-                                <th>Detection</th>
-                                <th class="text-center" style="width: 120px;">Risk Level</th>
-                                <th class="text-center" style="width: 150px;">Event Time</th>
-                                <th class="text-center" style="width: 180px;">Status Penanganan</th>
-                                <th class="text-center" style="width: 110px;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($handlingTickets as $index => $ticket)
-                                @php
-                                    $statusClass = match ($ticket->handling_status) {
-                                        'Belum Ditangani' => 'status-pending',
-                                        'Sedang Ditangani' => 'status-ongoing',
-                                        'Selesai' => 'status-completed',
-                                        default => 'status-pending',
-                                    };
+            <div class="table-responsive p-4">
+                <table class="table table-bordered custom-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 50px;">No.</th>
+                            <th class="text-center" style="width: 140px;">Ticket No.</th>
+                            <th>Detection</th>
+                            <th class="text-center" style="width: 120px;">Risk Level</th>
+                            <th class="text-center" style="width: 150px;">Event Time</th>
+                            <th class="text-center" style="width: 180px;">Status Penanganan</th>
+                            <th class="text-center" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($handlingTickets as $index => $ticket)
+                        @php
+                        $statusClass = match ($ticket->handling_status) {
+                        'Belum Ditangani' => 'status-pending',
+                        'Sedang Ditangani' => 'status-ongoing',
+                        'Selesai' => 'status-completed',
+                        default => 'status-pending',
+                        };
 
-                                    $handlerName = $ticket->handler?->nama;
-                                @endphp
+                        $handlerName = $ticket->handler?->nama;
+                        @endphp
 
-                                <tr>
-                                    <td class="text-center fw-semibold text-secondary">
-                                        {{ $index + 1 }}
-                                    </td>
+                        <tr>
+                            <td class="text-center fw-semibold text-secondary">
+                                {{ $index + 1 }}
+                            </td>
 
-                                    <td class="text-center">
-                                        <span class="table-ticket-number">
-                                            {{ $ticket->no_ticket }}
-                                        </span>
-                                        @if (!empty($ticket->offense_id))
-                                            <div class="text-muted small">
-                                                Offense: {{ $ticket->offense_id }}
-                                            </div>
-                                        @endif
-                                    </td>
+                            <td class="text-center">
+                                <span class="table-ticket-number">
+                                    {{ $ticket->no_ticket }}
+                                </span>
+                                @if (!empty($ticket->offense_id))
+                                <div class="text-muted small">
+                                    Offense: {{ $ticket->offense_id }}
+                                </div>
+                                @endif
+                            </td>
 
-                                    <td>
-                                        <span class="fw-semibold text-dark">
-                                            {{ $ticket->detection ?: '—' }}
-                                        </span>
-                                    </td>
+                            <td>
+                                <span class="fw-semibold text-dark">
+                                    {{ $ticket->detection ?: '—' }}
+                                </span>
+                            </td>
 
-                                    <td class="text-center">
-                                        <span class="risk-badge {{ $riskBadgeClass($ticket->risk_level) }}">
-                                            {{ $ticket->risk_level ?: 'Unknown' }}
-                                        </span>
-                                    </td>
+                            <td class="text-center">
+                                <span class="risk-badge {{ $riskBadgeClass($ticket->risk_level) }}">
+                                    {{ $ticket->risk_level ?: 'Unknown' }}
+                                </span>
+                            </td>
 
-                                    <td class="text-center text-nowrap">
-                                        @if ($ticket->event_time)
-                                            <div class="fw-semibold text-dark">
-                                                {{ \Carbon\Carbon::parse($ticket->event_time)->format('d M Y') }}
-                                            </div>
-                                            <div class="text-muted small">
-                                                {{ \Carbon\Carbon::parse($ticket->event_time)->format('H:i:s') }}
-                                            </div>
-                                        @else
-                                            <span class="text-secondary">—</span>
-                                        @endif
-                                    </td>
+                            <td class="text-center text-nowrap">
+                                @if ($ticket->event_time)
+                                <div class="fw-semibold text-dark">
+                                    {{ \Carbon\Carbon::parse($ticket->event_time)->format('d M Y') }}
+                                </div>
+                                <div class="text-muted small">
+                                    {{ \Carbon\Carbon::parse($ticket->event_time)->format('H:i:s') }}
+                                </div>
+                                @else
+                                <span class="text-secondary">—</span>
+                                @endif
+                            </td>
 
-                                    <td class="text-center">
-                                        <span
-                                            class="status-badge handling-status {{ $statusClass }}"
-                                            @if ($ticket->handling_status === 'Sedang Ditangani' && $handlerName)
-                                                data-bs-toggle="tooltip"
-                                                data-bs-placement="top"
-                                                title="Ditangani oleh: {{ $handlerName }}"
-                                            @endif
-                                        >
-                                            {{ $ticket->handling_status }}
-                                        </span>
-                                    </td>
+                            <td class="text-center">
+                                <span
+                                    class="status-badge handling-status {{ $statusClass }}"
+                                    @if ($ticket->handling_status === 'Sedang Ditangani' && $handlerName)
+                                    data-bs-toggle="tooltip"
+                                    data-bs-placement="top"
+                                    title="Ditangani oleh: {{ $handlerName }}"
+                                    @endif
+                                    >
+                                    {{ $ticket->handling_status }}
+                                </span>
+                            </td>
 
-                                    <td class="text-center text-nowrap">
-                                        <a href="{{ route('tickets.create', ['ticket' => $ticket->no_ticket]) }}"
-                                            class="btn btn-info text-white fw-medium d-inline-flex flex-column align-items-center justify-content-center p-2 rounded-3"
-                                            style="min-width: 65px; line-height: 1.2; font-size: 0.75rem; background-color: #00c4cc; border: none;"
-                                            title="Lihat detail ticket">
-                                            <i class="bi bi-eye-fill mb-1" style="font-size: 1.1rem;"></i>
-                                            <span>Detail</span>
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                            <td class="text-center text-nowrap">
+                                <a href="{{ route('tickets.create', ['ticket' => $ticket->no_ticket]) }}"
+                                    class="btn btn-info text-white fw-medium d-inline-flex flex-column align-items-center justify-content-center p-2 rounded-3"
+                                    style="min-width: 65px; line-height: 1.2; font-size: 0.75rem; background-color: #00c4cc; border: none;"
+                                    title="Lihat detail ticket">
+                                    <i class="bi bi-eye-fill mb-1" style="font-size: 1.1rem;"></i>
+                                    <span>Detail</span>
+                                </a>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
             @else
-                <div class="empty-state">
-                    <div class="empty-icon">
-                        <i class="bi bi-ticket-perforated"></i>
-                    </div>
-                    <h6 class="fw-bold mt-3 mb-2">Belum ada tiket</h6>
-                    <p class="text-secondary small mb-0">
-                        Tidak ada tiket pada periode yang dipilih.
-                    </p>
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="bi bi-ticket-perforated"></i>
                 </div>
+                <h6 class="fw-bold mt-3 mb-2">Belum ada tiket</h6>
+                <p class="text-secondary small mb-0">
+                    Tidak ada tiket pada periode yang dipilih.
+                </p>
+            </div>
             @endif
         </div>
 
@@ -899,8 +900,13 @@
 
             const tooltipBase = {
                 padding: 12,
-                titleFont: { size: 14, weight: '600' },
-                bodyFont: { size: 14 }
+                titleFont: {
+                    size: 14,
+                    weight: '600'
+                },
+                bodyFont: {
+                    size: 14
+                }
             };
 
             // Doughnut Detection
@@ -928,7 +934,9 @@
                             maintainAspectRatio: false,
                             cutout: '68%',
                             plugins: {
-                                legend: { display: false },
+                                legend: {
+                                    display: false
+                                },
                                 tooltip: {
                                     ...tooltipBase,
                                     callbacks: {
@@ -983,7 +991,9 @@
                             responsive: true,
                             maintainAspectRatio: false,
                             plugins: {
-                                legend: { display: false },
+                                legend: {
+                                    display: false
+                                },
                                 tooltip: {
                                     ...tooltipBase,
                                     callbacks: {
@@ -998,12 +1008,26 @@
                             scales: {
                                 x: {
                                     beginAtZero: true,
-                                    ticks: { precision: 0, font: { size: 13 } },
-                                    grid: { color: '#e2e8f0' }
+                                    ticks: {
+                                        precision: 0,
+                                        font: {
+                                            size: 13
+                                        }
+                                    },
+                                    grid: {
+                                        color: '#e2e8f0'
+                                    }
                                 },
                                 y: {
-                                    grid: { display: false },
-                                    ticks: { font: { size: 14, weight: '600' } }
+                                    grid: {
+                                        display: false
+                                    },
+                                    ticks: {
+                                        font: {
+                                            size: 14,
+                                            weight: '600'
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1091,88 +1115,80 @@
                                 throw new Error('Gagal mengambil data analisis pola.');
                             }
 
-                            const result = await response.json();
-                            const groups = result.groups || {};
 
+                            const result = await response.json();
+
+                            const patterns = result.patterns || [];
                             patternBody.replaceChildren();
 
-                            if (Object.keys(groups).length === 0) {
+                            if (patterns.length === 0) {
                                 const empty = document.createElement('div');
                                 empty.className = 'text-center py-5 text-secondary';
-                                empty.textContent = 'Belum ada data entitas untuk Detection ini pada periode yang dipilih.';
+                                empty.textContent =
+                                    'Belum ada data entitas untuk Detection ini pada periode yang dipilih.';
                                 patternBody.appendChild(empty);
                                 return;
                             }
 
-                            const labels = {
-                                username: 'Username',
-                                ip: 'IP Address',
-                                hostname: 'Hostname',
-                                port: 'Port'
-                            };
+                            const heading = document.createElement('h6');
+                            heading.className = 'fw-bold mb-3';
+                            heading.style.color = '#0F3B2C';
+                            heading.textContent = 'Pola Entitas yang Sering Muncul';
+                            patternBody.appendChild(heading);
 
-                            Object.entries(groups).forEach(([key, items]) => {
-                                if (!items || items.length === 0) return;
+                            const wrapper = document.createElement('div');
+                            wrapper.className = 'table-responsive';
 
-                                const [type, role] = key.split('|');
+                            const table = document.createElement('table');
+                            table.className = 'table table-bordered pattern-table mb-0';
 
-                                const section = document.createElement('section');
-                                section.className = 'mb-4';
+                            const thead = document.createElement('thead');
+                            thead.innerHTML = `
+    <tr>
+        <th class="text-center" style="width: 55px;">No.</th>
+        <th>Username</th>
+        <th>Source IP</th>
+        <th>Destination IP</th>
+        <th class="text-center">Destination Port</th>
+        <th>Hostname</th>
+        <th class="text-center" style="width: 120px;">Jumlah Tiket</th>
+    </tr>
+`;
 
-                                const heading = document.createElement('h6');
-                                heading.className = 'fw-bold mb-3';
-                                heading.style.color = '#0F3B2C';
+                            const tbody = document.createElement('tbody');
 
-                                const typeLabel = labels[type] || type;
-                                const roleLabel = role
-                                    ? ` (${role.charAt(0).toUpperCase() + role.slice(1)})`
-                                    : '';
+                            patterns.forEach((item, index) => {
+                                const tr = document.createElement('tr');
 
-                                heading.textContent = `${typeLabel}${roleLabel} yang Sering Muncul`;
+                                const values = [
+                                    index + 1,
+                                    item.username || '—',
+                                    item.source_ip || '—',
+                                    item.destination_ip || '—',
+                                    item.destination_port || '—',
+                                    item.hostname || '—',
+                                    item.total_tickets
+                                ];
 
-                                section.appendChild(heading);
+                                values.forEach((value, cellIndex) => {
+                                    const td = document.createElement('td');
+                                    td.textContent = value;
 
-                                const wrapper = document.createElement('div');
-                                wrapper.className = 'table-responsive';
+                                    if ([0, 4, 6].includes(cellIndex)) {
+                                        td.classList.add('text-center');
+                                    }
 
-                                const table = document.createElement('table');
-                                table.className = 'table table-bordered pattern-table mb-0';
-
-                                const thead = document.createElement('thead');
-                                thead.innerHTML = `
-                                    <tr>
-                                        <th style="width: 60px;" class="text-center">No.</th>
-                                        <th>Entitas</th>
-                                        <th style="width: 140px;" class="text-center">Jumlah Tiket</th>
-                                    </tr>
-                                `;
-
-                                const tbody = document.createElement('tbody');
-
-                                items.forEach((item, index) => {
-                                    const tr = document.createElement('tr');
-
-                                    const numberCell = document.createElement('td');
-                                    numberCell.className = 'text-center';
-                                    numberCell.textContent = index + 1;
-
-                                    const valueCell = document.createElement('td');
-                                    valueCell.textContent = item.entity_value;
-
-                                    const countCell = document.createElement('td');
-                                    countCell.className = 'text-center fw-bold';
-                                    countCell.style.color = '#17824A';
-                                    countCell.textContent = item.total_tickets;
-
-                                    tr.append(numberCell, valueCell, countCell);
-                                    tbody.appendChild(tr);
+                                    tr.appendChild(td);
                                 });
 
-                                table.append(thead, tbody);
-                                wrapper.appendChild(table);
-                                section.appendChild(wrapper);
-                                patternBody.appendChild(section);
+                                tbody.appendChild(tr);
                             });
+
+                            table.append(thead, tbody);
+                            wrapper.appendChild(table);
+                            patternBody.appendChild(wrapper);
+
+
 
                         } catch (error) {
                             patternBody.replaceChildren();

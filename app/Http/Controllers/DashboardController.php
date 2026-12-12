@@ -95,6 +95,7 @@ class DashboardController extends Controller
         ));
     }
 
+
     public function detectionPattern(Request $request)
     {
         $validated = $request->validate([
@@ -104,44 +105,78 @@ class DashboardController extends Controller
             'date'      => ['required_if:period,day', 'nullable', 'date_format:Y-m-d'],
         ]);
 
-        $query = TicketEntity::query()
-            ->join('tickets', 'ticket_entities.no_ticket', '=', 'tickets.no_ticket')
-            ->where('tickets.detection', $validated['detection'])
-            ->whereNotNull('ticket_entities.entity_value')
-            ->where('ticket_entities.entity_value', '!=', '');
+        // Kumpulkan entitas per tiket agar tidak terjadi penggandaan
+        // baris akibat JOIN beberapa jenis entitas.
+        $entities = DB::table('ticket_entities')
+            ->select('no_ticket')
+            ->selectRaw("
+            GROUP_CONCAT(DISTINCT CASE
+                WHEN entity_type = 'username'
+                THEN entity_value
+            END SEPARATOR ', ') AS username
+        ")
+            ->selectRaw("
+            GROUP_CONCAT(DISTINCT CASE
+                WHEN entity_type = 'ip' AND entity_role = 'source'
+                THEN entity_value
+            END SEPARATOR ', ') AS source_ip
+        ")
+            ->selectRaw("
+            GROUP_CONCAT(DISTINCT CASE
+                WHEN entity_type = 'ip' AND entity_role = 'destination'
+                THEN entity_value
+            END SEPARATOR ', ') AS destination_ip
+        ")
+            ->selectRaw("
+            GROUP_CONCAT(DISTINCT CASE
+                WHEN entity_type = 'port' AND entity_role = 'destination'
+                THEN entity_value
+            END SEPARATOR ', ') AS destination_port
+        ")
+            ->selectRaw("
+            GROUP_CONCAT(DISTINCT CASE
+                WHEN entity_type = 'hostname'
+                THEN entity_value
+            END SEPARATOR ', ') AS hostname
+        ")
+            ->groupBy('no_ticket');
+
+        $query = DB::table('tickets as t')
+            ->leftJoinSub($entities, 'e', function ($join) {
+                $join->on('e.no_ticket', '=', 't.no_ticket');
+            })
+            ->where('t.detection', $validated['detection'])
+            ->whereNotNull('e.no_ticket');
 
         if ($validated['period'] === 'month') {
             [$year, $month] = explode('-', $validated['month']);
 
-            $query->whereYear('tickets.event_time', $year)
-                ->whereMonth('tickets.event_time', $month);
+            $query->whereYear('t.event_time', $year)
+                ->whereMonth('t.event_time', $month);
         } elseif ($validated['period'] === 'day') {
-            $query->whereDate('tickets.event_time', $validated['date']);
+            $query->whereDate('t.event_time', $validated['date']);
         }
 
-        $entities = $query
-            ->select([
-                'ticket_entities.entity_type',
-                'ticket_entities.entity_role',
-                'ticket_entities.entity_value',
-            ])
-            ->selectRaw('COUNT(DISTINCT ticket_entities.no_ticket) AS total_tickets')
+        $patterns = $query
+            ->selectRaw("COALESCE(e.username, '—') AS username")
+            ->selectRaw("COALESCE(e.source_ip, '—') AS source_ip")
+            ->selectRaw("COALESCE(e.destination_ip, '—') AS destination_ip")
+            ->selectRaw("COALESCE(e.destination_port, '—') AS destination_port")
+            ->selectRaw("COALESCE(e.hostname, '—') AS hostname")
+            ->selectRaw('COUNT(DISTINCT t.no_ticket) AS total_tickets')
             ->groupBy(
-                'ticket_entities.entity_type',
-                'ticket_entities.entity_role',
-                'ticket_entities.entity_value'
+                'e.username',
+                'e.source_ip',
+                'e.destination_ip',
+                'e.destination_port',
+                'e.hostname'
             )
             ->orderByDesc('total_tickets')
-            ->get()
-            ->groupBy(
-                fn($item) =>
-                $item->entity_type . '|' . ($item->entity_role ?? '')
-            )
-            ->map(fn($items) => $items->take(10)->values());
+            ->get();
 
         return response()->json([
             'detection' => $validated['detection'],
-            'groups' => $entities,
+            'patterns'  => $patterns,
         ]);
     }
 }
