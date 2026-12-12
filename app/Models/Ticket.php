@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
 {
@@ -52,5 +53,10 @@ class Ticket extends Model
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by', 'id_user');
+    }
+
+    public function entities(): HasMany
+    {
+        return $this->hasMany(TicketEntity::class, 'no_ticket', 'no_ticket');
     }
 }

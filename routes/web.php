@@ -21,6 +21,8 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'role.check:Administrator,SOC Engineer'])
     ->name('dashboard');
 
+Route::get('/dashboard/detection-pattern', [DashboardController::class, 'detectionPattern'])
+    ->name('dashboard.detection-pattern');
 
 
 // Kelola User, Delete Ticket, dan Kelola Knowledge Base hanya dapat diakses Administrator

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Ticket;
 use Illuminate\Http\Request;
+use App\Models\TicketEntity;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -91,5 +93,55 @@ class DashboardController extends Controller
             'riskStats',
             'handlingTickets'
         ));
+    }
+
+    public function detectionPattern(Request $request)
+    {
+        $validated = $request->validate([
+            'detection' => ['required', 'string'],
+            'period'    => ['required', 'in:all,month,day'],
+            'month'     => ['required_if:period,month', 'nullable', 'date_format:Y-m'],
+            'date'      => ['required_if:period,day', 'nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $query = TicketEntity::query()
+            ->join('tickets', 'ticket_entities.no_ticket', '=', 'tickets.no_ticket')
+            ->where('tickets.detection', $validated['detection'])
+            ->whereNotNull('ticket_entities.entity_value')
+            ->where('ticket_entities.entity_value', '!=', '');
+
+        if ($validated['period'] === 'month') {
+            [$year, $month] = explode('-', $validated['month']);
+
+            $query->whereYear('tickets.event_time', $year)
+                ->whereMonth('tickets.event_time', $month);
+        } elseif ($validated['period'] === 'day') {
+            $query->whereDate('tickets.event_time', $validated['date']);
+        }
+
+        $entities = $query
+            ->select([
+                'ticket_entities.entity_type',
+                'ticket_entities.entity_role',
+                'ticket_entities.entity_value',
+            ])
+            ->selectRaw('COUNT(DISTINCT ticket_entities.no_ticket) AS total_tickets')
+            ->groupBy(
+                'ticket_entities.entity_type',
+                'ticket_entities.entity_role',
+                'ticket_entities.entity_value'
+            )
+            ->orderByDesc('total_tickets')
+            ->get()
+            ->groupBy(
+                fn($item) =>
+                $item->entity_type . '|' . ($item->entity_role ?? '')
+            )
+            ->map(fn($items) => $items->take(10)->values());
+
+        return response()->json([
+            'detection' => $validated['detection'],
+            'groups' => $entities,
+        ]);
     }
 }

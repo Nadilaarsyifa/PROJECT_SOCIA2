@@ -167,7 +167,8 @@ class TicketController extends Controller
 
         try {
             DB::transaction(function () use ($data, $rawMessage, $eventTime, $narrative, $handling) {
-                Ticket::create([
+                // 1. Simpan tiket utama.
+                $ticket = Ticket::create([
                     'no_ticket' => $data['no_ticket'],
                     'offense_id' => $data['offense_id'] ?? null,
                     'detection' => $data['detection'],
@@ -179,12 +180,23 @@ class TicketController extends Controller
                     'id_user' => Auth::user()->id_user,
                 ]);
 
+                // 2. Simpan entitas yang berhasil ditemukan parser.
+                foreach ($data['entities'] ?? [] as $entity) {
+                    $ticket->entities()->create([
+                        'entity_type' => $entity['entity_type'],
+                        'entity_role' => $entity['entity_role'],
+                        'entity_value' => $entity['entity_value'],
+                    ]);
+                }
+
+                // 3. Simpan hasil analisis AI.
                 $analysis = AIAnalysis::create([
                     'no_ticket' => $data['no_ticket'],
                     'summary' => $narrative['summary'],
                     'attention_point' => implode("\n", $narrative['attention_points']),
                 ]);
 
+                // 4. Simpan checklist penanganan.
                 foreach (array_values($handling['steps']) as $index => $step) {
                     ActionChecklist::create([
                         'id_analysis' => $analysis->id_analysis,

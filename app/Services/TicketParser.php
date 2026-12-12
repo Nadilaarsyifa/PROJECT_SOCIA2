@@ -28,6 +28,7 @@ class TicketParser
 
         $data = [];
 
+        // Ekstraksi informasi utama tiket.
         foreach ($patterns as $field => $pattern) {
             $data[$field] = null;
 
@@ -38,6 +39,93 @@ class TicketParser
                 );
             }
         }
+
+        // Pemetaan label entitas pada alert Magnus.
+        $entityPatterns = [
+            'Target Username' => [
+                'entity_type' => 'username',
+                'entity_role' => 'target',
+            ],
+
+            'Username' => [
+                'entity_type' => 'username',
+                'entity_role' => 'source',
+            ],
+
+            'Source IP' => [
+                'entity_type' => 'ip',
+                'entity_role' => 'source',
+            ],
+
+            'Destination IP' => [
+                'entity_type' => 'ip',
+                'entity_role' => 'destination',
+            ],
+
+            'Machine Identifier' => [
+                'entity_type' => 'hostname',
+                'entity_role' => 'machine',
+            ],
+
+            'Destination Port' => [
+                'entity_type' => 'port',
+                'entity_role' => 'destination',
+            ],
+        ];
+
+        $data['entities'] = [];
+
+        foreach ($entityPatterns as $label => $mapping) {
+            $pattern = '/^\s*\*{0,2}\s*'
+                . preg_quote($label, '/')
+                . '\s*\*{0,2}\s*:\s*\*{0,2}\s*(.*?)\s*\*{0,2}\s*$/im';
+
+            if (!preg_match_all($pattern, $rawMessage, $matches)) {
+                continue;
+            }
+
+            foreach ($matches[1] as $value) {
+                $value = trim($value, " \t\n\r\0\x0B*");
+
+                if ($value === '') {
+                    continue;
+                }
+
+                // Destination Port dapat berisi beberapa port.
+                $values = $mapping['entity_type'] === 'port'
+                    ? preg_split('/\s*,\s*/', $value)
+                    : [$value];
+
+                foreach ($values as $entityValue) {
+                    $entityValue = trim($entityValue);
+
+                    if ($entityValue === '') {
+                        continue;
+                    }
+
+                    $data['entities'][] = [
+                        'entity_type' => $mapping['entity_type'],
+                        'entity_role' => $mapping['entity_role'],
+                        'entity_value' => $entityValue,
+                    ];
+                }
+            }
+        }
+
+        // Hindari entitas identik tersimpan berulang dalam satu tiket.
+        $uniqueEntities = [];
+
+        foreach ($data['entities'] as $entity) {
+            $key = strtolower(
+                $entity['entity_type'] . '|' .
+                $entity['entity_role'] . '|' .
+                $entity['entity_value']
+            );
+
+            $uniqueEntities[$key] = $entity;
+        }
+
+        $data['entities'] = array_values($uniqueEntities);
 
         return $data;
     }
