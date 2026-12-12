@@ -274,13 +274,12 @@ Aturan:
 - Tiap langkah ringkas, sekitar 25 kata.
 - LEBUR, jangan menempel: setiap langkah yang memakai instruksi sumber harus kamu PERKAYA dengan analisismu (apa yang dicari, di log atau sistem mana, tanda apa yang menentukan), sambil tetap memakai kata-kata kunci sumbernya. Dilarang menyalin instruksi sumber apa adanya.
   Contoh sumber: "Periksa log proxy."
-  Contoh hasil: "Periksa log proxy untuk akses ke domain tersebut, termasuk volume data keluar dan perangkat lain yang mengakses domain yang sama." (refs: [1])
-- Cantumkan nomor di "refs" HANYA jika isi instruksi itu benar-benar tertulis dalam langkah, dengan kata-kata kuncinya.
+  Contoh hasil: "Periksa log proxy untuk akses ke domain tersebut, termasuk volume data keluar dan perangkat lain yang mengakses domain yang sama."
 - Tindakan harus bisa diterapkan pada sistem di alert (contoh: CAPTCHA tidak berlaku untuk logon Windows).
 - Jangan menyuruh memeriksa proses atau konfigurasi di dalam host berIP publik kecuali alert menyatakan host itu dikelola organisasi.
 - Tambahkan 2 sampai {$max} tindakan baru yang spesifik untuk jenis alert ini. Jangan hanya memparafrasekan sumber dan jangan menulis saran umum seperti "tingkatkan keamanan".
-- Setiap nomor instruksi sumber WAJIB masuk ke tepat satu langkah. Tulis nomornya di "refs". Langkah usulanmu sendiri memakai "refs": [].
-- Instruksi yang sama maksudnya boleh digabung menjadi satu langkah (contoh "refs": [1,3]).
+- Setiap nomor instruksi sumber WAJIB masuk ke tepat satu langkah.
+- Instruksi yang sama maksudnya boleh digabung menjadi satu langkah.
 - Tulis dalam bahasa Indonesia. Nilai teknis, nama sistem, dan identifier disalin persis.
 - Pertahankan semua kondisi dan negasi dari sumber (jika tidak sah, jika sah, jika memungkinkan, kecuali, jangan).
 - Tindakan berisiko (blokir, isolasi, nonaktifkan, hapus, reset) harus bersyarat, kecuali sumber memerintahkannya tanpa syarat.
@@ -288,7 +287,7 @@ Aturan:
 - Jangan mengarang IP, hostname, akun, atau hasil pemeriksaan.
 - Satu langkah satu kalimat atau dua kalimat pendek. Jangan memakai nomor di awal kalimat.
 
-Keluarkan JSON: {"steps": [{"action": "...", "refs": []}]}
+Keluarkan JSON: {"steps": [{"action": "...",:}]}
 
 INSTRUKSI SUMBER:
 {$list}
